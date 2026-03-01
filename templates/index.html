@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HomeVault AI</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<nav>
+  <div class="nav-inner">
+    <div class="nav-brand">🏠 HomeVault</div>
+    <div class="nav-links">
+      <a href="/">Scan</a>
+      <a href="/collection">Collection</a>
+    </div>
+  </div>
+</nav>
+
+<main class="scan-page">
+  <div class="hero">
+    <h1>Snap a house.<br>Get the comps.</h1>
+    <p class="sub">Upload a photo — we'll pull the address and nearby sold comparables instantly.</p>
+  </div>
+
+  <!-- Upload Zone -->
+  <div class="upload-card">
+    <div class="upload-zone" id="uploadZone">
+      <div class="upload-icon">📸</div>
+      <p class="upload-label">Tap to upload a house photo</p>
+      <p class="upload-hint">Supports GPS photo (auto-address) or any house photo (AI reads address)</p>
+      <!-- iOS-safe file input: opacity:0 overlay, not display:none -->
+      <div class="file-input-wrap">
+        <input type="file" id="photoInput" accept="image/*" capture="environment">
+      </div>
+    </div>
+
+    <!-- Preview -->
+    <div id="previewWrap" style="display:none;">
+      <img id="photoPreview" src="" alt="House preview">
+      <button id="clearBtn" class="btn-clear">✕ Clear</button>
+    </div>
+
+    <!-- Address override (optional) -->
+    <div class="address-override" id="addressOverride" style="display:none;">
+      <label>Or enter address manually:</label>
+      <input type="text" id="manualAddress" placeholder="123 Main St, Minneapolis MN 55401">
+    </div>
+
+    <button id="scanBtn" class="btn-primary" disabled>Find Comps →</button>
+    <button id="manualToggle" class="btn-text">Enter address manually instead</button>
+  </div>
+
+  <!-- Status -->
+  <div id="statusBar" class="status-bar" style="display:none;">
+    <div class="spinner"></div>
+    <span id="statusText">Processing photo…</span>
+  </div>
+
+  <!-- Error -->
+  <div id="errorBar" class="error-bar" style="display:none;">
+    <span id="errorText"></span>
+  </div>
+</main>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

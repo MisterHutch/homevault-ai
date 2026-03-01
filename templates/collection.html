@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Collection — HomeVault</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<nav>
+  <div class="nav-inner">
+    <div class="nav-brand"><a href="/">🏠 HomeVault</a></div>
+    <div class="nav-links">
+      <a href="/">Scan</a>
+      <a href="/collection" class="active">Collection</a>
+    </div>
+  </div>
+</nav>
+
+<main class="collection-page">
+  <div class="page-header">
+    <h1>My Collection</h1>
+    <span class="count">{{ properties|length }} properties</span>
+  </div>
+
+  {% if properties %}
+  <div class="property-grid">
+    {% for prop in properties %}
+    <a href="/property/{{ prop['id'] }}" class="property-card">
+      {% if prop['photo_path'] %}
+      <div class="prop-card-photo">
+        <img src="/{{ prop['photo_path'] }}" alt="House" onerror="this.parentElement.style.display='none'">
+      </div>
+      {% else %}
+      <div class="prop-card-photo no-photo">🏠</div>
+      {% endif %}
+      <div class="prop-card-body">
+        <div class="prop-card-badge">
+          {% if prop['favorited'] %}★ Saved&nbsp;·&nbsp;{% endif %}
+          {% if prop['address_source'] == 'gps_exif' %}📍 GPS{% else %}🤖 AI{% endif %}
+        </div>
+        <div class="prop-card-address">{{ prop['address'] }}</div>
+        <div class="prop-card-city">{{ prop['city'] }}, {{ prop['state'] }}</div>
+        <div class="prop-card-date">{{ prop['created_at'][:10] if prop['created_at'] else '' }}</div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">🏠</div>
+    <h2>No properties yet</h2>
+    <p>Snap a photo of a house to get started.</p>
+    <a href="/" class="btn-primary">Scan a House →</a>
+  </div>
+  {% endif %}
+</main>
+</body>
+</html>

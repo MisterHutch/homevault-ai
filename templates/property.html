@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ prop['address'] }} — HomeVault</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<nav>
+  <div class="nav-inner">
+    <div class="nav-brand"><a href="/">🏠 HomeVault</a></div>
+    <div class="nav-links">
+      <a href="/">Scan</a>
+      <a href="/collection">Collection</a>
+    </div>
+  </div>
+</nav>
+
+<main class="property-page">
+
+  <!-- Property Header -->
+  <div class="property-header">
+    {% if prop['photo_path'] %}
+    <div class="prop-photo-wrap">
+      <img src="/{{ prop['photo_path'] }}" alt="House photo" class="prop-photo">
+    </div>
+    {% endif %}
+    <div class="prop-info">
+      <div class="prop-address-source">
+        {% if prop['address_source'] == 'gps_exif' %}📍 GPS verified{% else %}🤖 AI detected{% endif %}
+      </div>
+      <h1 class="prop-address">{{ prop['address'] }}</h1>
+      <p class="prop-sub">{{ prop['city'] }}, {{ prop['state'] }} {{ prop['postcode'] }}</p>
+      <div class="prop-actions">
+        <button class="btn-fav {% if prop['favorited'] %}active{% endif %}" id="favBtn" data-id="{{ prop['id'] }}">
+          {% if prop['favorited'] %}★ Saved{% else %}☆ Save{% endif %}
+        </button>
+        <button class="btn-delete" data-id="{{ prop['id'] }}">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notes -->
+  <div class="notes-section">
+    <textarea id="notesField" placeholder="Add notes about this property…" rows="3">{{ prop['notes'] or '' }}</textarea>
+    <button id="saveNotesBtn" data-id="{{ prop['id'] }}" class="btn-secondary">Save Notes</button>
+  </div>
+
+  <!-- Comps Summary -->
+  <section class="comps-section">
+    <div class="section-header">
+      <h2>Nearby Sold Comps</h2>
+      <span class="comp-count">{{ comps|length }} found</span>
+    </div>
+
+    {% if comps %}
+    <!-- Comp Stats -->
+    {% set prices = comps|selectattr('sold_price')|map(attribute='sold_price')|list %}
+    {% if prices %}
+    <div class="comp-stats">
+      <div class="stat">
+        <div class="stat-label">Avg Sold Price</div>
+        <div class="stat-value">${{ "{:,.0f}".format(prices|sum / prices|length) }}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Low</div>
+        <div class="stat-value">${{ "{:,.0f}".format(prices|min) }}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">High</div>
+        <div class="stat-value">${{ "{:,.0f}".format(prices|max) }}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Comps</div>
+        <div class="stat-value">{{ comps|length }}</div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Comp Cards -->
+    <div class="comp-list">
+      {% for comp in comps %}
+      <div class="comp-card">
+        {% if comp['photo_url'] %}
+        <img src="{{ comp['photo_url'] }}" alt="{{ comp['address'] }}" class="comp-photo" onerror="this.style.display='none'">
+        {% endif %}
+        <div class="comp-body">
+          <div class="comp-price">{{ comp['sold_price_fmt'] or 'N/A' }}</div>
+          <div class="comp-addr">{{ comp['address'] }}</div>
+          <div class="comp-meta">
+            {% if comp['beds'] %}🛏 {{ comp['beds']|int }}{% endif %}
+            {% if comp['baths'] %}&nbsp;🚿 {{ comp['baths'] }}{% endif %}
+            {% if comp['sqft'] %}&nbsp;📐 {{ "{:,.0f}".format(comp['sqft']) }} sqft{% endif %}
+            {% if comp['price_per_sqft'] %}&nbsp;· ${{ comp['price_per_sqft'] }}/sqft{% endif %}
+          </div>
+          <div class="comp-date">
+            Sold {{ comp['sold_date'] or 'N/A' }}
+            {% if comp['days_on_market'] %} · {{ comp['days_on_market'] }} DOM{% endif %}
+          </div>
+          <div class="comp-source">
+            <a href="{{ comp['listing_url'] }}" target="_blank" class="comp-link">
+              View on {{ comp['source']|capitalize }} →
+            </a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    {% else %}
+    <div class="empty-comps">
+      <p>No comps found for this address. Try refreshing or checking your API keys.</p>
+      <button class="btn-secondary" onclick="location.reload()">Retry</button>
+    </div>
+    {% endif %}
+  </section>
+</main>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+<script>
+// Favorite toggle
+document.getElementById('favBtn')?.addEventListener('click', async function() {
+  const id = this.dataset.id;
+  const res = await fetch(`/api/favorite/${id}`, {method:'POST'});
+  const data = await res.json();
+  this.className = 'btn-fav ' + (data.favorited ? 'active' : '');
+  this.textContent = data.favorited ? '★ Saved' : '☆ Save';
+});
+
+// Save notes
+document.getElementById('saveNotesBtn')?.addEventListener('click', async function() {
+  const id = this.dataset.id;
+  const notes = document.getElementById('notesField').value;
+  await fetch(`/api/notes/${id}`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({notes})});
+  this.textContent = 'Saved ✓';
+  setTimeout(() => this.textContent = 'Save Notes', 2000);
+});
+
+// Delete property
+document.querySelector('.btn-delete')?.addEventListener('click', async function() {
+  if (!confirm('Delete this property?')) return;
+  const id = this.dataset.id;
+  await fetch(`/api/property/${id}`, {method:'DELETE'});
+  window.location.href = '/collection';
+});
+</script>
+</body>
+</html>
